@@ -18,3 +18,11 @@ venv/
 finbert_parts/
 *.log
 *.tmp
+
+# Include selected project datasets
+!data/
+!data/processed/
+!data/processed/stock_prediction_dataset_v2.csv
+!data/interim/
+!data/interim/clean_stock_prices.csv
+!data/interim/daily_sentiment.csv
