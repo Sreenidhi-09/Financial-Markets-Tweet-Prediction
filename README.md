@@ -29,8 +29,11 @@ src/
   data_preprocessing/    # OHLCV cleaning
   feature_engineering/   # Prediction datasets and consistency audit
   model_evaluation/      # Annual comparisons, diagnostics and bootstrap analysis
+data/
+  interim/               # Cleaned prices and daily sentiment
+  processed/             # Final v2 prediction dataset
 reports/                 # Final project report
- docs/                   # Presentation and speaker/code guide
+DATA_DICTIONARY.md       # Definitions and notes for committed datasets
 ```
 
 The 22 scripts are grouped by purpose. They are **not** one single linear execution sequence: some are pilot, exploratory, diagnostic or alternative evaluation scripts. The principal workflow is outlined below.
@@ -47,7 +50,7 @@ The 22 scripts are grouped by purpose. They are **not** one single linear execut
 8. Run `audit_dataset.py` to check date, next-session, return and target consistency.
 9. Run the evaluation scripts in `src/model_evaluation/` as required. The annual evaluation and bootstrap scripts are the main result-generating analyses; the remaining scripts provide comparisons and diagnostics.
 
-The scripts use filenames as inputs/outputs and may expect to be launched with the relevant CSV files in the current working directory. Review each script's constants and paths before running. The raw Kaggle files and generated multi-million-row datasets are not committed here.
+The scripts use filenames as inputs/outputs and may expect to be launched with the relevant CSV files in the current working directory. Review each script's constants and paths before running. The raw Kaggle source files and generated multi-million-row tweet-level datasets are not committed here. Three curated datasets are included: `data/interim/clean_stock_prices.csv`, `data/interim/daily_sentiment.csv` and `data/processed/stock_prediction_dataset_v2.csv`. See `DATA_DICTIONARY.md` for their contents and definitions.
 
 ## Environment
 
@@ -93,10 +96,10 @@ The original ZIP was not available in the working session. The 22 Python files i
 ## Project materials
 
 - `reports/Project_Report.pdf` — final written report.
-- `docs/Project_Presentation.pptx` — 50-slide technical presentation.
-- `docs/Speaker_Notes_and_Code_Guide.docx` — slide-by-slide dialogue, script map and viva preparation.
-
-Personal student ID numbers have been removed from the public presentation and speaker guide.
+- `DATA_DICTIONARY.md` — descriptions of the committed datasets, feature definitions and data-handling notes.
+- `data/interim/clean_stock_prices.csv` — cleaned OHLCV price data.
+- `data/interim/daily_sentiment.csv` — ticker-date aggregated sentiment data.
+- `data/processed/stock_prediction_dataset_v2.csv` — final modelling dataset used for prediction.
 
 ## Disclaimer
 
