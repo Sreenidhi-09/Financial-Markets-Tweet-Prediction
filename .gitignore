@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# Data and model outputs
+*.csv
+*.parquet
+*.pkl
+*.joblib
+*.pt
+*.pth
+data/
+outputs/
+results/
+
+# OS/editor
+.DS_Store
+.vscode/
