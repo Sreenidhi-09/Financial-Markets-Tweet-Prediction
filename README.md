@@ -1,86 +1,103 @@
-# Financial Markets Tweet Prediction
+# Prediction of Financial Markets Based on Tweets
 
-A research project investigating whether aggregated financial-tweet sentiment improves next-session stock-direction prediction when added to market-derived features.
+**Research question:** Does aggregated financial-tweet sentiment improve next-session stock-direction prediction beyond features derived from recent market prices?
 
-## Research question
+This project combines company-associated tweets, FinBERT sentiment probabilities, daily OHLCV data and supervised learning to compare **market-only**, **sentiment-only** and **combined** feature sets. It is an empirical prediction study—not a causal analysis and not a profitable-trading-strategy claim.
 
-Does daily sentiment from financial tweets improve prediction of whether a stock's next retained trading session closes up or down, compared with market features alone?
+## At a glance
 
-## Scope and data
-
-- **Stocks:** AAPL, AMZN, GOOG, MSFT, TSLA
-- **Tweets:** 4,008,876 extracted tweets
-- **Price data:** 17,528 original observations; 14,120 rows after removing identical consecutive OHLCV rows
-- **Final modelling dataset:** 6,800 rows (1,360 per ticker), covering 2015-01-02 to 2020-05-28
-- **Sentiment:** VADER daily aggregates; a FinBERT pipeline and pilot/comparison scripts are also included in the project materials
-- **Target:** Next-session direction, with sentiment shifted by one retained session per ticker
-
-## Features and models
-
-Market features include daily return, intraday return, daily range, and volume change. Sentiment features include positive, negative and neutral probabilities, confidence, net sentiment, tweet count, and a tweet-coverage indicator.
-
-Models evaluated:
-- Majority-class dummy baseline
-- Logistic Regression with standard scaling
-- Random Forest
-
-Evaluation uses expanding-window annual tests for 2016–2019 and compares market-only, sentiment-only, and combined feature sets. Bootstrap analysis is used to assess changes in AUC.
+- **Companies:** Apple (AAPL), Amazon (AMZN), Alphabet (GOOG), Microsoft (MSFT) and Tesla (TSLA).
+- **Tweet records:** 4,008,876 company-associated rows extracted from the supplied Kaggle files.
+- **Price data:** 17,528 original rows; 14,120 rows after the project's repeated-OHLCV cleaning heuristic.
+- **Final modelling table:** 6,800 rows (1,360 per selected ticker), dated 2015-01-02 to 2020-05-28.
+- **NLP:** pretrained `ProsusAI/finbert` sentiment inference, aggregated by ticker and calendar date.
+- **Classifiers:** Logistic Regression and Random Forest, compared with a majority-class baseline in supporting evaluations.
+- **Evaluation:** chronological, expanding-window annual tests for 2016–2019; date-block bootstrap for AUC differences.
 
 ## Main finding
 
-In this experimental setup, adding aggregated tweet sentiment did **not** produce a consistent improvement over market-only features.
+The experiments did **not** show a consistent improvement from adding aggregated tweet sentiment to market-derived features. Across the four annual test periods, combined-model AUC differences versus market-only Logistic Regression were -0.0085 (2016), -0.0037 (2017), +0.0008 (2018) and -0.0054 (2019). The reported bootstrap confidence intervals included zero in all four periods. The result is therefore inconclusive about incremental predictive value under this particular data, feature construction and evaluation setup.
 
-The combined Logistic Regression minus market-only Logistic Regression AUC differences were:
-- 2016: -0.0085
-- 2017: -0.0037
-- 2018: +0.0008
-- 2019: -0.0054
-
-The bootstrap confidence intervals included zero. These results do not establish that sentiment is universally useless; they indicate that this particular dataset, feature construction, and evaluation design did not demonstrate a reliable incremental benefit.
+ROC-AUC measures ranking quality; it is not a measure of trading profitability. No claim is made about returns after transaction costs, slippage, position sizing or risk controls.
 
 ## Repository structure
 
 ```text
 src/
-  data_extraction/
-  sentiment_analysis/
-  data_preprocessing/
-  feature_engineering/
-  model_evaluation/
-docs/
-reports/
-notebooks/
-results/
+  data_extraction/       # Join tweet text to selected company tickers
+  sentiment_analysis/    # FinBERT, VADER pilot, manual-review utilities, aggregation
+  data_preprocessing/    # OHLCV cleaning
+  feature_engineering/   # Prediction datasets and consistency audit
+  model_evaluation/      # Annual comparisons, diagnostics and bootstrap analysis
+reports/                 # Final project report
+ docs/                   # Presentation and speaker/code guide
 ```
 
-The source scripts are grouped by purpose. Some are exploratory, pilot, or diagnostic alternatives rather than steps in one mandatory linear pipeline. See the script comments and the project report for details.
+The 22 scripts are grouped by purpose. They are **not** one single linear execution sequence: some are pilot, exploratory, diagnostic or alternative evaluation scripts. The principal workflow is outlined below.
 
-## Reproducibility notes
+## Workflow
 
-The original raw Kaggle files are not included. Place the required source files in the working directory before running the relevant extraction and preprocessing scripts. Exact dataset uploader/version provenance was not retained in the project materials, so it is intentionally not guessed here.
+1. Place the source files `Tweet.csv`, `Company_Tweet.csv` and `CompanyValues.csv` in your working data directory.
+2. Run `src/data_extraction/extract_tweets.py` to create `five_companies_tweets.csv` for AAPL, AMZN, GOOG, MSFT and TSLA.
+3. Use `src/sentiment_analysis/test_finbert.py` and `pilot_finbert.py` for a small model sanity check. `compare_sentiment.py`, `label_tweets.py` and `evaluate_sentiment.py` are pilot/review utilities; completed manual labels and their evaluation output are not included.
+4. Run `src/sentiment_analysis/run_finbert_full.py` to infer sentiment in chunks, then `combine_finbert.py` to combine the chunk outputs.
+5. Run `src/sentiment_analysis/build_daily_sentiment.py` to aggregate tweet-level predictions by ticker and date.
+6. Run `src/data_preprocessing/clean_stock_prices.py` to create the cleaned OHLCV file.
+7. Run `src/feature_engineering/build_prediction_dataset_v2.py` to construct the final v2 modelling dataset. `build_prediction_dataset.py` is an earlier alternative.
+8. Run `audit_dataset.py` to check date, next-session, return and target consistency.
+9. Run the evaluation scripts in `src/model_evaluation/` as required. The annual evaluation and bootstrap scripts are the main result-generating analyses; the remaining scripts provide comparisons and diagnostics.
 
-A typical high-level workflow is:
+The scripts use filenames as inputs/outputs and may expect to be launched with the relevant CSV files in the current working directory. Review each script's constants and paths before running. The raw Kaggle files and generated multi-million-row datasets are not committed here.
 
-1. Extract and map tweets to the five tickers.
-2. Run sentiment experiments (VADER and the FinBERT pilot/full pipeline).
-3. Combine FinBERT outputs and build daily sentiment aggregates.
-4. Clean the stock-price data.
-5. Build the final prediction dataset using the v2 builder.
-6. Audit the dataset and run the evaluation/diagnostic scripts.
+## Environment
 
-## Important limitations
+Python 3.10 or newer is recommended. Install the listed dependencies:
 
-- Price-row cleaning removes identical consecutive OHLCV rows heuristically; it is not an exchange-calendar validation process.
-- The sentiment pipeline's tweet-count denominator may include empty texts even where probability values are missing.
-- The target construction contains 17 exact-zero next-session returns assigned to class 0; this should be interpreted with care.
-- The annual split design does not purge training rows whose next-session target date crosses a test boundary.
-- A manual sentiment-review file was not available, so no human-labelled sentiment-accuracy claim is made.
-- This is a five-stock historical experiment, not evidence of causal effects or a trading strategy's profitability.
+```bash
+python -m venv .venv
+source .venv/bin/activate       # macOS/Linux
+# .venv\\Scripts\\activate    # Windows
+pip install -r requirements.txt
+```
 
-## Source recovery
+FinBERT inference downloads the pretrained model on first use and can require substantial disk space and memory. The full inference script selects Apple MPS, CUDA or CPU depending on availability.
 
-The Python scripts in this repository were recovered from the source-code appendix in the project report, normalized for formatting, and syntax-checked. They may not be byte-for-byte identical to an earlier local archive.
+## Feature construction
+
+Market features:
+
+- Daily return: `close(t) / close(previous retained session) - 1`
+- Intraday return: `(close(t) - open(t)) / open(t)`
+- Daily range: `(high(t) - low(t)) / close(t)`
+- Volume change: `volume(t) / volume(previous retained session) - 1`
+
+Sentiment features include daily mean positive, negative and neutral probabilities, mean confidence, net sentiment (`avg_positive - avg_negative`) and tweet count. The v2 dataset shifts sentiment by one retained session within each ticker and includes a `has_tweets` coverage indicator. Missing sentiment values are filled with zero in the final modelling table.
+
+The target is whether the next retained session's close is higher than the current close. In the executable expression, `next_return > 0` maps to class 1 and every other non-missing return—including an exact zero—maps to class 0.
+
+## Important limitations and interpretation notes
+
+- **Timing:** shifting sentiment by one retained session reduces same-day timing risk, but does not replace exact tweet-timestamp alignment with market opening/closing times.
+- **Train/test boundary:** annual scripts split by feature date. They do not explicitly purge training rows whose next-session outcome date crosses into the test period. A stricter walk-forward evaluation should enforce the outcome-date boundary.
+- **Empty tweets:** the full FinBERT script marks empty bodies with missing probabilities. The daily aggregation script's group-size denominator can include such rows even though missing probabilities do not contribute to the sum; this can understate daily averages.
+- **Price cleaning:** consecutive identical OHLCV records are removed as a duplicate heuristic. This is not an exchange-calendar validation.
+- **Target comment mismatch:** the v2 builder's comment suggests unchanged closes are excluded, but the executable `next_return > 0` expression assigns exact-zero returns to class 0. The final dataset contains 17 exact-zero next-session returns.
+- **Manual validation:** the package contains a manual-review workflow, but not a completed human-labelled file. No human-labelled accuracy or VADER–FinBERT agreement percentage is claimed.
+- **Data provenance:** the source files are identified as Kaggle datasets, but the exact Kaggle page URL, uploader and dataset version were not preserved in the available project materials.
+- **Scope:** five selected companies do not represent the entire market. The project does not establish causality or trading profitability.
+
+## Source-code recovery note
+
+The original ZIP was not available in the working session. The 22 Python files in this repository were recovered from the complete source-code appendix in the project's final report PDF. PDF text extraction introduced typographic quote and indentation artefacts in a few listings; these were normalized so that all 22 files pass Python syntax parsing. This repository version should therefore be treated as a carefully recovered, syntax-checked copy—not a byte-for-byte reproduction of the original ZIP. Compare against the original archive when it becomes available, especially before relying on the scripts for a fresh full-data run.
+
+## Project materials
+
+- `reports/Project_Report.pdf` — final written report.
+- `docs/Project_Presentation.pptx` — 50-slide technical presentation.
+- `docs/Speaker_Notes_and_Code_Guide.docx` — slide-by-slide dialogue, script map and viva preparation.
+
+Personal student ID numbers have been removed from the public presentation and speaker guide.
 
 ## Disclaimer
 
-For academic and educational purposes only. This project is not investment advice and does not demonstrate a profitable trading strategy.
+For academic and educational purposes only. Nothing here is investment advice or a recommendation to trade any security.

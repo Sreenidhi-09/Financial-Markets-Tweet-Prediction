@@ -1,22 +1,20 @@
-# Python
 __pycache__/
 *.py[cod]
-.ipynb_checkpoints/
 .venv/
 venv/
 .env
-
-# Data and model outputs
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
 *.csv
 *.parquet
+*.feather
 *.pkl
-*.joblib
+*.pickle
 *.pt
 *.pth
-data/
-outputs/
-results/
-
-# OS/editor
-.DS_Store
-.vscode/
+*.safetensors
+finbert_parts/
+*.log
+*.tmp
